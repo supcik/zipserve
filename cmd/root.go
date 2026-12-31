@@ -200,14 +200,30 @@ func serve(prefix string, port int, zipfile string, directory string, skipBrowse
 	gracefulShutdown(server)
 }
 
+func archivePath(args []string, embedded bool) (string, error) {
+	if embedded {
+		if len(args) != 0 {
+			return "", fmt.Errorf("--embedded cannot be combined with a ZIP file argument")
+		}
+		return os.Executable()
+	}
+	if len(args) != 1 {
+		return "", fmt.Errorf("expected one ZIP file or --embedded")
+	}
+	return args[0], nil
+}
+
 var rootCmd = &cobra.Command{
-	Use:   "zipserve [flags] ZIPFILE",
+	Use:   "zipserve [flags] (ZIPFILE | --embedded)",
 	Short: "Serve contents of a ZIP file over HTTP",
 	Long: `zipserve is a simple tool to serve the contents of a ZIP file over HTTP.
 It allows you to quickly share files contained in a ZIP archive (such as a lecture web site) via a web browser.`,
-	Args: cobra.ExactArgs(1),
-	Run: func(cmd *cobra.Command, args []string) {
-
+	RunE: func(cmd *cobra.Command, args []string) error {
+		embedded, _ := cmd.Flags().GetBool("embedded")
+		archive, err := archivePath(args, embedded)
+		if err != nil {
+			return err
+		}
 		port, _ := cmd.Flags().GetInt("port")
 		prefix, _ := cmd.Flags().GetString("prefix")
 		directory, _ := cmd.Flags().GetString("directory")
@@ -220,7 +236,8 @@ It allows you to quickly share files contained in a ZIP archive (such as a lectu
 			log.SetLevel(log.InfoLevel)
 		}
 
-		serve(prefix, port, args[0], directory, skipBrowser)
+		serve(prefix, port, archive, directory, skipBrowser)
+		return nil
 	},
 }
 
@@ -233,6 +250,7 @@ func Execute() {
 
 func init() {
 	rootCmd.Version = version
+	rootCmd.Flags().Bool("embedded", false, "Read a ZIP archive appended to the running executable")
 	rootCmd.Flags().IntP("port", "p", defaultPort, "Port Number")
 	rootCmd.Flags().
 		StringP("prefix", "q", "", "Path prefix. If not set, the prefix is read from the .prefix file inside the zip file.")
