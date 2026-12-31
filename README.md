@@ -68,11 +68,12 @@ This will start the server on port 8080 and automatically open your default brow
 
 ```text
 Usage:
-  zipserve [flags] ZIPFILE
+  zipserve [flags] (ZIPFILE | --embedded)
 
 Flags:
   -d, --directory string   Directory to serve in the zip file. If not set, the directory
                            containing the .prefix file is used
+      --embedded           Read a ZIP archive appended to the running executable
   -h, --help               help for zipserve
   -p, --port int           Port Number (default 8080)
   -q, --prefix string      Path prefix. If not set, the prefix is read from the .prefix
@@ -83,6 +84,13 @@ Flags:
 
 ZIPFILE is the archive containing the web site (usually a .wzip file)
 ```
+
+### Serving a bundled site
+
+If your copy of zipserve already has a ZIP archive appended to it, run
+`zipserve --embedded` without a ZIP file argument. The same directory,
+prefix and browser options apply. A regular release binary contains no
+site, so use the normal ZIP file argument with that binary.
 
 ### Examples
 
